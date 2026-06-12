@@ -1,35 +1,33 @@
 import VideoCard from "./VideoCard";
 
-const videos = [
-  {
-    title: "React Tutorial",
-    slug: "react-tutorial",
-    thumbnail:
-      "https://picsum.photos/400/250"
-  },
-  {
-    title: "MongoDB Course",
-    slug: "mongodb-course",
-    thumbnail:
-      "https://picsum.photos/400/251"
-  }
-];
+interface Video {
+  _id?: string;
+  title: string;
+  slug: string;
+  thumbnailUrl: string;
+  duration?: number;
+  views?: number;
+  createdAt?: Date | string;
+  channel?: string;
+}
 
-export default function VideoGrid() {
+interface Props {
+  videos: Video[];
+}
+
+export default function VideoGrid({ videos = [] }: Props) {
+  if (videos.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center">
+        <p className="text-muted-foreground">No videos found.</p>
+      </div>
+    );
+  }
+
   return (
-    <div
-      className="
-        grid
-        gap-6
-        md:grid-cols-2
-        lg:grid-cols-4
-      "
-    >
+    <div className="grid grid-cols-1 gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {videos.map((video) => (
-        <VideoCard
-          key={video.slug}
-          {...video}
-        />
+        <VideoCard key={video.slug} {...video} />
       ))}
     </div>
   );

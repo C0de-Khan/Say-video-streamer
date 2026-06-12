@@ -1,36 +1,80 @@
-import VideoCard from "@/components/video/VideoCard";
-    
-const videos = [
-  {
-    title: "React Tutorial",
-    slug: "react-tutorial",
-    thumbnail:
-      "https://picsum.photos/400/250"
-  },
-  {
-    title: "MongoDB Course",
-    slug: "mongodb-course",
-    thumbnail:
-      "https://picsum.photos/400/251"
-  }
-];
+import { VideoService } from "@/services/VideoService";
+import { notFound } from "next/navigation";
+import AppShell from "@/components/layout/AppShell";
+import ViewTracker from "./ViewTracker";
 
-export default function VideoGrid() {
+// This forces Next.js to always fetch fresh data when rendering this page
+export const dynamic = "force-dynamic";
+
+export default async function WatchPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const video = await VideoService.getVideoBySlug(slug);
+
+  if (!video) {
+    notFound();
+  }
+
+  // Format creation date
+  const uploadDate = new Date(video.createdAt).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
   return (
-    <div
-      className="
-        grid
-        gap-6
-        md:grid-cols-2
-        lg:grid-cols-4
-      "
-    >
-      {videos.map((video) => (
-        <VideoCard
-          key={video.slug}
-          {...video}
-        />
-      ))}
-    </div>
+    <AppShell>
+      <div className="flex flex-col lg:flex-row gap-6 px-4 py-6">
+        {/* Main Video Section */}
+        <div className="flex-1">
+          {/* View tracker to increment views on load */}
+          <ViewTracker slug={slug} />
+
+          <div className="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-lg">
+            <video
+              src={video.videoUrl}
+              poster={video.thumbnailUrl}
+              controls
+              autoPlay
+              className="w-full h-full object-contain"
+            />
+          </div>
+
+          <h1 className="mt-4 text-2xl font-bold text-foreground">
+            {video.title}
+          </h1>
+
+          <div className="mt-4 flex items-center justify-between border-b border-border pb-4">
+            <div className="flex items-center gap-4">
+              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold text-lg">
+                S
+              </div>
+              <div>
+                <p className="font-semibold text-foreground">Say Stream</p>
+                <p className="text-xs text-muted-foreground">1.2M subscribers</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 bg-surface p-4 rounded-xl border border-border">
+            <p className="font-semibold text-sm text-foreground">
+              {video.views} views • {uploadDate}
+            </p>
+            <p className="mt-2 text-sm text-foreground whitespace-pre-wrap">
+              {video.description || "No description provided."}
+            </p>
+          </div>
+        </div>
+
+        {/* Up Next Section (Placeholder for now) */}
+        <div className="lg:w-[350px] xl:w-[400px]">
+          <h3 className="text-lg font-bold text-foreground mb-4">Up Next</h3>
+          <p className="text-sm text-muted-foreground">More videos coming soon...</p>
+        </div>
+      </div>
+    </AppShell>
   );
 }
