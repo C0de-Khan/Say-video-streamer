@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Home,
   Upload,
-  Search,
+  Film,
   ShieldCheck,
   Flame,
   Clock,
@@ -22,7 +22,7 @@ interface NavItem {
 
 const mainItems: NavItem[] = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/search", label: "Search", icon: Search },
+  { href: "/reels", label: "Reels", icon: Film },
   { href: "/upload", label: "Upload", icon: Upload },
   { href: "/admin", label: "Admin", icon: ShieldCheck },
 ];
@@ -80,6 +80,10 @@ function SidebarLink({
 export default function Sidebar({ collapsed }: Props) {
   const pathname = usePathname();
 
+  // Home needs exact match; everything else uses prefix matching
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
+
   return (
     <nav
       className={`flex flex-col gap-1 py-2 ${
@@ -90,7 +94,7 @@ export default function Sidebar({ collapsed }: Props) {
         <SidebarLink
           key={item.label}
           item={item}
-          active={pathname === item.href}
+          active={isActive(item.href)}
           collapsed={collapsed}
         />
       ))}
@@ -114,3 +118,4 @@ export default function Sidebar({ collapsed }: Props) {
     </nav>
   );
 }
+

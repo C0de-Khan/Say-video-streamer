@@ -10,6 +10,7 @@ interface Props {
   createdAt?: Date | string;
   duration?: number; // in seconds
   avatar?: string;
+  type?: "short" | "long";
 }
 
 function formatDuration(seconds?: number) {
@@ -28,24 +29,34 @@ export default function VideoCard({
   createdAt,
   duration = 0,
   avatar,
+  type = "long",
 }: Props) {
   const uploadedText = createdAt
     ? formatDistanceToNow(new Date(createdAt), { addSuffix: true })
     : "Just now";
 
+  const href = type === "short" ? `/reels/${slug}` : `/watch/${slug}`;
+
   return (
-    <Link href={`/watch/${slug}`} className="group block">
+    <Link href={href} className="group block">
       {/* Thumbnail */}
       <div className="relative overflow-hidden rounded-xl bg-muted">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={thumbnailUrl || "/placeholder.svg"}
           alt={title}
-          className="aspect-video w-full object-cover transition group-hover:scale-[1.02] sm:rounded-xl"
+          className={`w-full object-cover transition group-hover:scale-[1.02] sm:rounded-xl ${
+            type === "short" ? "aspect-[9/16]" : "aspect-video"
+          }`}
         />
         <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 text-xs font-medium text-white">
           {formatDuration(duration)}
         </span>
+        {type === "short" && (
+          <span className="absolute top-1.5 right-1.5 rounded bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white shadow-sm">
+            SHORTS
+          </span>
+        )}
       </div>
 
       {/* Meta */}

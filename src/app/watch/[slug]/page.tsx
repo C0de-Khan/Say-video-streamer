@@ -1,6 +1,7 @@
 import { VideoService } from "@/services/VideoService";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
+import VideoPlayer from "@/components/video/VideoPlayer";
 import ViewTracker from "./ViewTracker";
 
 // This forces Next.js to always fetch fresh data when rendering this page
@@ -18,6 +19,11 @@ export default async function WatchPage({
     notFound();
   }
 
+  // Shorts belong to the Reels page
+  if (video.type === "short") {
+    redirect(`/reels/${slug}`);
+  }
+
   // Format creation date
   const uploadDate = new Date(video.createdAt).toLocaleDateString("en-US", {
     year: "numeric",
@@ -29,17 +35,17 @@ export default async function WatchPage({
     <AppShell>
       <div className="flex flex-col lg:flex-row gap-6 px-4 py-6">
         {/* Main Video Section */}
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           {/* View tracker to increment views on load */}
           <ViewTracker slug={slug} />
 
+          {/* VideoJS player – 16:9 */}
           <div className="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-lg">
-            <video
+            <VideoPlayer
               src={video.videoUrl}
               poster={video.thumbnailUrl}
-              controls
+              type="long"
               autoPlay
-              className="w-full h-full object-contain"
             />
           </div>
 
@@ -69,8 +75,8 @@ export default async function WatchPage({
           </div>
         </div>
 
-        {/* Up Next Section (Placeholder for now) */}
-        <div className="lg:w-[350px] xl:w-[400px]">
+        {/* Up Next Section */}
+        <div className="lg:w-[350px] xl:w-[400px] shrink-0">
           <h3 className="text-lg font-bold text-foreground mb-4">Up Next</h3>
           <p className="text-sm text-muted-foreground">More videos coming soon...</p>
         </div>

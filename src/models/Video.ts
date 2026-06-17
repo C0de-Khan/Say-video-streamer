@@ -10,6 +10,7 @@ export interface IVideo extends Document {
   duration: number;
   views: number;
   tags: string[];
+  type: "short" | "long";
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,6 +26,7 @@ const VideoSchema: Schema<IVideo> = new mongoose.Schema(
     duration: { type: Number, default: 0 },
     views: { type: Number, default: 0 },
     tags: [{ type: String }],
+    type: { type: String, enum: ["short", "long"], default: "long" },
   },
   {
     timestamps: true,

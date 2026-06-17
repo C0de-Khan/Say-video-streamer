@@ -30,6 +30,19 @@ export class VideoRepository {
     ).exec();
   }
 
+  static async updateBySlug(
+    slug: string,
+    data: Partial<Pick<IVideo, "title" | "description" | "tags" | "type">>
+  ): Promise<IVideo | null> {
+    await connectDB();
+    return Video.findOneAndUpdate({ slug }, { $set: data }, { new: true }).exec();
+  }
+
+  static async deleteBySlug(slug: string): Promise<IVideo | null> {
+    await connectDB();
+    return Video.findOneAndDelete({ slug }).exec();
+  }
+
   static async search(query: string): Promise<IVideo[]> {
     await connectDB();
     return Video.find({

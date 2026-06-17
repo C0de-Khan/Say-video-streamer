@@ -28,6 +28,13 @@ export class VideoService {
     const videoUrl = uploadResult.secure_url;
     const publicId = uploadResult.public_id;
     const duration = uploadResult.duration || 0;
+    const width = uploadResult.width || 0;
+    const height = uploadResult.height || 0;
+    
+    // Classify video type (short vs long)
+    // Short: duration <= 60s AND aspect ratio is vertical or square (width <= height)
+    const isShort = duration <= 60 && width <= height;
+    const type = isShort ? "short" : "long";
     
     // Cloudinary can generate thumbnails by appending .jpg to the video URL
     // We replace the file extension (.mp4, .webm, etc) with .jpg
@@ -43,6 +50,7 @@ export class VideoService {
       thumbnailUrl,
       publicId,
       duration,
+      type,
       views: 0,
     });
 
@@ -59,6 +67,17 @@ export class VideoService {
 
   static async incrementVideoViews(slug: string) {
     return VideoRepository.incrementViews(slug);
+  }
+
+  static async updateVideo(
+    slug: string,
+    data: Parameters<typeof VideoRepository.updateBySlug>[1]
+  ) {
+    return VideoRepository.updateBySlug(slug, data);
+  }
+
+  static async deleteVideo(slug: string) {
+    return VideoRepository.deleteBySlug(slug);
   }
 
   static async searchVideos(query: string) {

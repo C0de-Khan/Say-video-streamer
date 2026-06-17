@@ -9,8 +9,10 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@types/video.js": "^7.3.58",
     "cloudinary": "^2.10.0",
     "date-fns": "^4.4.0",
+    "dotenv": "^17.4.2",
     "lucide-react": "^1.17.0",
     "mongoose": "^9.6.3",
     "next": "16.2.6",
@@ -19,6 +21,7 @@
     "react-dom": "19.2.4",
     "react-hook-form": "^7.77.0",
     "slugify": "^1.6.9",
+    "video.js": "^8.23.7",
     "zod": "^4.4.3",
     "zustand": "^5.0.14"
   },

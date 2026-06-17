@@ -87,3 +87,10 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Reels loading bar animation */
+@keyframes slide {
+  0%   { transform: translateX(-100%); }
+  50%  { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}

@@ -18,6 +18,7 @@ export default async function HomePage() {
     thumbnailUrl: v.thumbnailUrl,
     duration: v.duration,
     views: v.views,
+    type: v.type,
     createdAt: v.createdAt.toISOString(),
   }));
 
