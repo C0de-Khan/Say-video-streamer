@@ -33,29 +33,27 @@ export default async function WatchPage({
 
   return (
     <AppShell>
-      <div className="flex flex-col lg:flex-row gap-6 px-4 py-6">
+      <div className="flex flex-col gap-6 px-4 py-6 lg:flex-row">
         {/* Main Video Section */}
         <div className="flex-1 min-w-0">
           {/* View tracker to increment views on load */}
           <ViewTracker slug={slug} />
 
           {/* VideoJS player – 16:9 */}
-          <div className="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-lg">
-            <VideoPlayer
-              src={video.videoUrl}
-              poster={video.thumbnailUrl}
-              type="long"
-              autoPlay
-            />
-          </div>
+          <VideoPlayer
+            src={video.videoUrl}
+            poster={video.thumbnailUrl}
+            type="long"
+            autoPlay
+          />
 
-          <h1 className="mt-4 text-2xl font-bold text-foreground">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground">
             {video.title}
           </h1>
 
-          <div className="mt-4 flex items-center justify-between border-b border-border pb-4">
+          <div className="mt-4 flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
-              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground font-bold text-lg">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-lg font-bold text-primary-foreground">
                 S
               </div>
               <div>
@@ -65,19 +63,19 @@ export default async function WatchPage({
             </div>
           </div>
 
-          <div className="mt-4 bg-surface p-4 rounded-xl border border-border">
+          <div className="mt-4 rounded-xl border border-border bg-surface p-4">
             <p className="font-semibold text-sm text-foreground">
               {video.views} views • {uploadDate}
             </p>
-            <p className="mt-2 text-sm text-foreground whitespace-pre-wrap">
+            <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">
               {video.description || "No description provided."}
             </p>
           </div>
         </div>
 
         {/* Up Next Section */}
-        <div className="lg:w-[350px] xl:w-[400px] shrink-0">
-          <h3 className="text-lg font-bold text-foreground mb-4">Up Next</h3>
+        <div className="shrink-0 lg:w-[350px] xl:w-[400px]">
+          <h3 className="mb-4 text-lg font-bold text-foreground">Up Next</h3>
           <p className="text-sm text-muted-foreground">More videos coming soon...</p>
         </div>
       </div>

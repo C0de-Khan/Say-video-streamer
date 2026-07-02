@@ -54,4 +54,23 @@ export class VideoRepository {
       .sort({ createdAt: -1 })
       .exec();
   }
+
+  // ── Shorts ──────────────────────────────────────────────────────────────
+
+  static async findShorts(
+    limit: number = 20,
+    skip: number = 0
+  ): Promise<IVideo[]> {
+    await connectDB();
+    return Video.find({ type: "short" })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .exec();
+  }
+
+  static async findShortBySlug(slug: string): Promise<IVideo | null> {
+    await connectDB();
+    return Video.findOne({ slug, type: "short" }).exec();
+  }
 }

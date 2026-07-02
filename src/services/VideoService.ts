@@ -83,4 +83,14 @@ export class VideoService {
   static async searchVideos(query: string) {
     return VideoRepository.search(query);
   }
+
+  // ── Shorts ──────────────────────────────────────────────────────────────
+
+  static async getShorts(limit?: number, skip?: number) {
+    return VideoRepository.findShorts(limit, skip);
+  }
+
+  static async getShortBySlug(slug: string) {
+    return VideoRepository.findShortBySlug(slug);
+  }
 }

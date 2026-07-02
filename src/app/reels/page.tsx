@@ -1,20 +1,14 @@
-import { connectDB } from "@/lib/mongodb";
-import Video from "@/models/Video";
+import AppShell from "@/components/layout/AppShell";
 import ReelsPlayerPage from "@/components/video/ReelsPlayerPage";
+import { VideoService } from "@/services/VideoService";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReelsPage() {
-  await connectDB();
-
-  const shorts = await Video.find({ type: "short" })
-    .sort({ createdAt: -1 })
-    .limit(10)
-    .lean()
-    .exec();
+  const shorts = await VideoService.getShorts(10, 0);
 
   const serialized = shorts.map((v) => ({
-    _id: (v._id as { toString(): string }).toString(),
+    _id: v._id.toString(),
     title: v.title,
     slug: v.slug,
     videoUrl: v.videoUrl,
@@ -22,13 +16,12 @@ export default async function ReelsPage() {
     duration: v.duration ?? 0,
     views: v.views ?? 0,
     description: v.description ?? "",
-    createdAt: (v.createdAt as Date).toISOString(),
+    createdAt: v.createdAt.toISOString(),
   }));
 
-  // Pick a random starting video for variety
-  const startIndex = serialized.length > 0
-    ? Math.floor(Math.random() * serialized.length)
-    : 0;
-
-  return <ReelsPlayerPage initialShorts={serialized} startIndex={startIndex} />;
+  return (
+    <AppShell>
+      <ReelsPlayerPage initialShorts={serialized} startIndex={0} />
+    </AppShell>
+  );
 }
