@@ -24,7 +24,7 @@ export default function VideoCard({
   title,
   thumbnailUrl,
   slug,
-  channel = "Say Stream",
+  channel = "Our Tube",
   views = 0,
   createdAt,
   duration = 0,

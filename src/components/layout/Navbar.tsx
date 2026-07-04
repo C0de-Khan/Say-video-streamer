@@ -221,7 +221,7 @@ export default function Navbar({ onMenuClick, user, onLogout }: Props) {
               <Video className="h-4 w-4 text-primary-foreground" />
             </span>
             <span className="text-lg font-bold tracking-tight text-foreground">
-              Say Stream
+              Our Tube
             </span>
           </Link>
         </div>

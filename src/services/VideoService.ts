@@ -1,5 +1,6 @@
 import { VideoRepository } from "@/repositories/VideoRepository";
 import { UploadService } from "./UploadService";
+import { DeleteService } from "./DeleteService";
 import { generateSlug } from "@/lib/slug";
 import { IVideo } from "@/models/Video";
 
@@ -77,7 +78,7 @@ export class VideoService {
   }
 
   static async deleteVideo(slug: string) {
-    return VideoRepository.deleteBySlug(slug);
+    return DeleteService.deleteVideo(slug);
   }
 
   static async searchVideos(query: string) {

@@ -5,6 +5,13 @@
 import { useEffect, useRef, useState } from "react";
 import videojs from "video.js";
 import "video.js/dist/video-js.css";
+import {
+  getAppliedPlayerVolume,
+  loadPlayerPreference,
+  savePlayerPreference,
+  PlayerPreference,
+  normalizePlayerPreference,
+} from "@/lib/playerPreferences";
 
 type VideoType = "short" | "long";
 
@@ -16,6 +23,7 @@ interface VideoJsPlayerProps {
   loop?: boolean;
   controls?: boolean;
   muted?: boolean;
+  viewerId?: string | null;
   className?: string;
   onReady?: (player: any) => void;
 }
@@ -28,13 +36,44 @@ export default function VideoJsPlayer({
   loop = false,
   controls = true,
   muted = false,
+  viewerId,
   className = "",
   onReady,
 }: VideoJsPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<any>(null);
-  const [player, setPlayer] = useState<any>(null);
+  const onReadyRef = useRef(onReady);
   const isShort = type === "short";
+  const storedPreference = loadPlayerPreference(viewerId);
+  const preferenceRef = useRef<PlayerPreference>(
+    normalizePlayerPreference({
+      ...storedPreference,
+      muted: storedPreference.muted || muted,
+    })
+  );
+
+  useEffect(() => {
+    const preference = loadPlayerPreference(viewerId);
+    preferenceRef.current = normalizePlayerPreference({
+      ...preference,
+      muted: preference.muted || muted,
+    });
+
+    const currentPlayer = playerRef.current;
+    if (currentPlayer) {
+      const appliedVolume = getAppliedPlayerVolume(preferenceRef.current);
+      if (typeof currentPlayer.volume === "function") {
+        currentPlayer.volume(appliedVolume);
+      }
+      if (typeof currentPlayer.muted === "function") {
+        currentPlayer.muted(preferenceRef.current.muted);
+      }
+    }
+  }, [viewerId, muted]);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     if (playerRef.current || !containerRef.current) return;
@@ -43,11 +82,13 @@ export default function VideoJsPlayer({
     videoEl.classList.add("vjs-big-play-centered");
     containerRef.current.appendChild(videoEl);
 
+    const initialPreference = preferenceRef.current;
+
     const createdPlayer: any = videojs(videoEl, {
       controls,
       autoplay: autoPlay,
       loop,
-      muted,
+      muted: initialPreference.muted,
       preload: "auto",
       playsinline: true,
       fluid: false,
@@ -67,20 +108,55 @@ export default function VideoJsPlayer({
 
     if (!createdPlayer) return;
 
+    const appliedVolume = getAppliedPlayerVolume(initialPreference);
+    if (typeof createdPlayer.volume === "function") {
+      createdPlayer.volume(appliedVolume);
+    }
+    if (typeof createdPlayer.muted === "function") {
+      createdPlayer.muted(initialPreference.muted);
+    }
+
     playerRef.current = createdPlayer;
-    setPlayer(createdPlayer);
-    onReady?.(createdPlayer);
+
+    const handleVolumeChange = () => {
+      const currentVolume =
+        typeof createdPlayer.volume === "function" ? createdPlayer.volume() : preferenceRef.current.volume;
+      const currentMuted =
+        typeof createdPlayer.muted === "function" ? createdPlayer.muted() : preferenceRef.current.muted;
+
+      const nextPreference = normalizePlayerPreference({
+        volume: currentVolume,
+        muted: currentMuted || currentVolume === 0,
+        lastVolume:
+          currentVolume > 0
+            ? currentVolume
+            : preferenceRef.current.lastVolume,
+      });
+
+      preferenceRef.current = nextPreference;
+      savePlayerPreference(viewerId, nextPreference);
+    };
+
+    createdPlayer.on?.("volumechange", handleVolumeChange);
+    savePlayerPreference(viewerId, initialPreference);
+
+    if (typeof createdPlayer.ready === "function") {
+      createdPlayer.ready(() => {
+        onReadyRef.current?.(createdPlayer);
+      });
+    } else {
+      onReadyRef.current?.(createdPlayer);
+    }
 
     return () => {
       const currentPlayer = playerRef.current;
       if (currentPlayer && !currentPlayer.isDisposed()) {
+        currentPlayer.off?.("volumechange", handleVolumeChange);
         currentPlayer.dispose();
       }
       playerRef.current = null;
-      setPlayer(null);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [autoPlay, controls, loop, poster, src, isShort, viewerId]);
 
   useEffect(() => {
     const player = playerRef.current;

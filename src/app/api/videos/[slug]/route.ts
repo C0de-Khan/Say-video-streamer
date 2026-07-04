@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { VideoService } from "@/services/VideoService";
+import { DeleteService } from "@/services/DeleteService";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -76,7 +77,7 @@ export async function DELETE(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Slug is required" }, { status: 400 });
     }
 
-    const deleted = await VideoService.deleteVideo(slug);
+    const deleted = await DeleteService.deleteVideo(slug);
 
     if (!deleted) {
       return NextResponse.json({ error: "Video not found" }, { status: 404 });

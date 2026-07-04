@@ -1,4 +1,5 @@
 import { VideoService } from "@/services/VideoService";
+import { getSession } from "@/app/actions/auth";
 import { notFound, redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import VideoPlayer from "@/components/video/VideoPlayer";
@@ -12,6 +13,7 @@ export default async function WatchPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const session = await getSession();
   const { slug } = await params;
   const video = await VideoService.getVideoBySlug(slug);
 
@@ -45,6 +47,7 @@ export default async function WatchPage({
             poster={video.thumbnailUrl}
             type="long"
             autoPlay
+            viewerId={session?.userId ?? "guest"}
           />
 
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground">
@@ -57,7 +60,7 @@ export default async function WatchPage({
                 S
               </div>
               <div>
-                <p className="font-semibold text-foreground">Say Stream</p>
+                <p className="font-semibold text-foreground">Our Tube</p>
                 <p className="text-xs text-muted-foreground">1.2M subscribers</p>
               </div>
             </div>

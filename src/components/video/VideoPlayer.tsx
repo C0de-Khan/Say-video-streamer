@@ -9,6 +9,7 @@ interface VideoPlayerProps {
   autoPlay?: boolean;
   loop?: boolean;
   className?: string;
+  viewerId?: string | null;
 }
 
 export default function VideoPlayer({
@@ -18,6 +19,7 @@ export default function VideoPlayer({
   autoPlay = false,
   loop = false,
   className = "",
+  viewerId,
 }: VideoPlayerProps) {
   const isShort = type === "short";
 
@@ -35,6 +37,7 @@ export default function VideoPlayer({
         autoPlay={autoPlay}
         loop={loop}
         controls
+        viewerId={viewerId}
         className="absolute inset-0 h-full w-full [&_.video-js]:h-full [&_.video-js]:w-full [&_.video-js]:bg-black [&_.video-js]:outline-none [&_.vjs-tech]:object-contain [&_.vjs-control-bar]:z-20 [&_.vjs-control-bar]:opacity-100"
       />
     </section>

@@ -22,6 +22,14 @@ import {
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import VideoJsPlayer from "./VideoJsPlayer";
+import {
+  DEFAULT_PLAYER_PREFERENCE,
+  loadPlayerPreference,
+  savePlayerPreference,
+  toggleMutePreference,
+  updatePreferenceFromVolumeChange,
+  type PlayerPreference,
+} from "@/lib/playerPreferences";
 
 // ─────────────────────────────────────────────
 // Types
@@ -41,6 +49,7 @@ export interface ShortVideo {
 interface Props {
   initialShorts: ShortVideo[];
   startIndex?: number;
+  viewerId?: string | null;
 }
 
 // ─────────────────────────────────────────────
@@ -281,36 +290,21 @@ function MoreMenu({ onDescription }: { onDescription: () => void }) {
 // ─────────────────────────────────────────────
 // Progress bar
 // ─────────────────────────────────────────────
-function ProgressBar({ player }: { player: any }) {
-  const [progress, setProgress] = useState(0);
+function ProgressBar({
+  progress,
+  onSeek,
+}: {
+  progress: number;
+  onSeek: (ratio: number) => void;
+}) {
   const barRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const currentPlayer: any = player;
-    if (!currentPlayer) return;
-    const onTime = () => {
-      const duration = typeof currentPlayer.duration === "function" ? currentPlayer.duration() : 0;
-      const currentTime = typeof currentPlayer.currentTime === "function" ? currentPlayer.currentTime() : 0;
-      if (!duration || currentTime === undefined) return;
-      setProgress(currentTime / duration);
-    };
-    currentPlayer.on("timeupdate", onTime);
-    return () => currentPlayer.off("timeupdate", onTime);
-  }, [player]);
-
   function seek(e: React.MouseEvent<HTMLDivElement>) {
-    const currentPlayer = player;
-    if (!currentPlayer) return;
     const bar = barRef.current;
     if (!bar) return;
     const rect = bar.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const duration = typeof currentPlayer.duration === "function" ? currentPlayer.duration() : 0;
-    if (duration) {
-      if (typeof currentPlayer.currentTime === "function") {
-        currentPlayer.currentTime(ratio * duration);
-      }
-    }
+    onSeek(ratio);
   }
 
   return (
@@ -332,6 +326,7 @@ function VideoSlide({
   active,
   volume,
   muted,
+  lastVolume,
   onVolumeChange,
   onToggleMute,
   onDescription,
@@ -340,40 +335,69 @@ function VideoSlide({
   active: boolean;
   volume: number;
   muted: boolean;
+  lastVolume: number;
   onVolumeChange: (v: number) => void;
   onToggleMute: () => void;
   onDescription: () => void;
 }) {
   const [player, setPlayer] = useState<any>(null);
   const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
   const uploadedText = formatDistanceToNow(new Date(video.createdAt), { addSuffix: true });
 
   useEffect(() => {
     const currentPlayer = player;
     if (!currentPlayer) return;
-    if (active) {
-      if (typeof currentPlayer.currentTime === "function") {
-        currentPlayer.currentTime(0);
-      }
-      const playback = typeof currentPlayer.play === "function" ? currentPlayer.play() : undefined;
-      playback?.catch(() => setPaused(true));
-    } else {
-      if (typeof currentPlayer.pause === "function") {
+    if (typeof currentPlayer.isDisposed === "function" && currentPlayer.isDisposed()) return;
+
+    const syncPlayback = () => {
+      if (typeof currentPlayer.isDisposed === "function" && currentPlayer.isDisposed()) return;
+
+      if (active) {
+        if (typeof currentPlayer.currentTime === "function") {
+          currentPlayer.currentTime(0);
+        }
+        const playback = typeof currentPlayer.play === "function" ? currentPlayer.play() : undefined;
+        playback?.catch(() => setPaused(true));
+      } else if (typeof currentPlayer.pause === "function") {
         currentPlayer.pause();
       }
+    };
+
+    if (typeof currentPlayer.ready === "function") {
+      currentPlayer.ready(syncPlayback);
+    } else {
+      syncPlayback();
     }
   }, [active, player]);
 
   useEffect(() => {
     const currentPlayer = player;
     if (!currentPlayer) return;
+    if (typeof currentPlayer.isDisposed === "function" && currentPlayer.isDisposed()) return;
+    const appliedVolume = muted && volume === 0 ? lastVolume : volume;
     if (typeof currentPlayer.volume === "function") {
-      currentPlayer.volume(volume);
+      currentPlayer.volume(appliedVolume);
     }
     if (typeof currentPlayer.muted === "function") {
       currentPlayer.muted(muted);
     }
-  }, [volume, muted, player]);
+  }, [volume, muted, lastVolume, player]);
+
+  function handleSeek(ratio: number) {
+    const currentPlayer = player;
+    if (!currentPlayer) return;
+    if (typeof currentPlayer.isDisposed === "function" && currentPlayer.isDisposed()) return;
+    const duration = typeof currentPlayer.duration === "function" ? currentPlayer.duration() : 0;
+    if (!duration || typeof currentPlayer.currentTime !== "function") return;
+    const applySeek = () => currentPlayer.currentTime(ratio * duration);
+
+    if (typeof currentPlayer.ready === "function") {
+      currentPlayer.ready(applySeek);
+    } else {
+      applySeek();
+    }
+  }
 
   return (
     <div className="relative h-full w-full select-none overflow-hidden bg-black">
@@ -389,6 +413,14 @@ function VideoSlide({
         onReady={(videoJsPlayer) => {
           setPlayer(videoJsPlayer);
           const currentPlayer: any = videoJsPlayer;
+          const onTime = () => {
+            const duration = typeof currentPlayer.duration === "function" ? currentPlayer.duration() : 0;
+            const currentTime = typeof currentPlayer.currentTime === "function" ? currentPlayer.currentTime() : 0;
+            if (!duration || currentTime === undefined) return;
+            setProgress(currentTime / duration);
+          };
+          onTime();
+          currentPlayer.on?.("timeupdate", onTime);
           currentPlayer.on?.("play", () => setPaused(false));
           currentPlayer.on?.("pause", () => setPaused(true));
           currentPlayer.on?.("click", () => {
@@ -434,7 +466,7 @@ function VideoSlide({
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground ring-2 ring-white/30">
             S
           </div>
-          <span className="text-sm font-semibold text-white drop-shadow">Say Stream</span>
+          <span className="text-sm font-semibold text-white drop-shadow">Our Tube</span>
         </div>
 
         {/* Title */}
@@ -461,7 +493,7 @@ function VideoSlide({
       </div>
 
       {/* Progress bar */}
-      <ProgressBar player={player} />
+      <ProgressBar progress={progress} onSeek={handleSeek} />
     </div>
   );
 }
@@ -499,11 +531,10 @@ function EndScreen({ onRestart }: { onRestart: () => void }) {
 // ─────────────────────────────────────────────
 const PAGE_SIZE = 10;
 
-export default function ReelsPlayerPage({ initialShorts, startIndex = 0 }: Props) {
+export default function ReelsPlayerPage({ initialShorts, startIndex = 0, viewerId }: Props) {
   const [shorts, setShorts] = useState<ShortVideo[]>(initialShorts);
   const [current, setCurrent] = useState(startIndex);
-  const [volume, setVolume] = useState(1);
-  const [muted, setMuted] = useState(false);
+  const [preference, setPreference] = useState<PlayerPreference>(DEFAULT_PLAYER_PREFERENCE);
   const [likes, setLikes] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [exhausted, setExhausted] = useState(initialShorts.length === 0);
@@ -513,6 +544,14 @@ export default function ReelsPlayerPage({ initialShorts, startIndex = 0 }: Props
   const skipRef = useRef(initialShorts.length);
   // Giữ tập hợp các slug đã được đếm view để không đếm lại khi quay lại video cũ
   const trackedSlugs = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    setPreference(loadPlayerPreference(viewerId));
+  }, [viewerId]);
+
+  useEffect(() => {
+    savePlayerPreference(viewerId, preference);
+  }, [viewerId, preference]);
 
   // ── View tracking — gọi POST /api/views khi video active thay đổi ──
   useEffect(() => {
@@ -669,10 +708,19 @@ export default function ReelsPlayerPage({ initialShorts, startIndex = 0 }: Props
                 key={currentVideo.slug}
                 video={currentVideo}
                 active={true}
-                volume={volume}
-                muted={muted}
-                onVolumeChange={(v) => setVolume(v)}
-                onToggleMute={() => setMuted((m) => !m)}
+                volume={preference.volume}
+                muted={preference.muted}
+                lastVolume={preference.lastVolume}
+                onVolumeChange={(v) => {
+                  setPreference((currentPreference) =>
+                    updatePreferenceFromVolumeChange(currentPreference, v)
+                  );
+                }}
+                onToggleMute={() => {
+                  setPreference((currentPreference) =>
+                    toggleMutePreference(currentPreference)
+                  );
+                }}
                 onDescription={() => setShowDesc((v) => !v)}
               />
             )}

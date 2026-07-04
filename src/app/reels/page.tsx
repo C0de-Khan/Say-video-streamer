@@ -1,10 +1,12 @@
 import AppShell from "@/components/layout/AppShell";
 import ReelsPlayerPage from "@/components/video/ReelsPlayerPage";
 import { VideoService } from "@/services/VideoService";
+import { getSession } from "@/app/actions/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReelsPage() {
+  const session = await getSession();
   const shorts = await VideoService.getShorts(10, 0);
 
   const serialized = shorts.map((v) => ({
@@ -21,7 +23,11 @@ export default async function ReelsPage() {
 
   return (
     <AppShell>
-      <ReelsPlayerPage initialShorts={serialized} startIndex={0} />
+      <ReelsPlayerPage
+        initialShorts={serialized}
+        startIndex={0}
+        viewerId={session?.userId ?? "guest"}
+      />
     </AppShell>
   );
 }

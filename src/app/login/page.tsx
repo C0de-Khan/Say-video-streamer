@@ -42,7 +42,7 @@ export default function LoginPage() {
             </div>
             <div className="text-center">
               <h1 className="text-2xl font-bold tracking-tight text-white">
-                Say Stream
+                Our Tube
               </h1>
               <p className="mt-1 text-sm text-white/50">
                 Đăng nhập để tiếp tục
@@ -180,7 +180,7 @@ export default function LoginPage() {
 
           {/* Footer note */}
           <p className="mt-6 text-center text-xs text-white/25">
-            Dự án nội bộ · Say Stream &copy; {new Date().getFullYear()}
+            Dự án nội bộ · Our Tube &copy; {new Date().getFullYear()}
           </p>
         </div>
       </div>

@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Say Stream",
+  title: "Our Tube",
   description: "Stream your personal video library anywhere.",
 };
 

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import ReelsPlayerPage from "@/components/video/ReelsPlayerPage";
 import { VideoService } from "@/services/VideoService";
+import { getSession } from "@/app/actions/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,7 @@ export default async function ReelsSlugPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const session = await getSession();
   const { slug } = await params;
 
   // Load the requested short first so it plays immediately
@@ -39,7 +41,11 @@ export default async function ReelsSlugPage({
 
   return (
     <AppShell>
-      <ReelsPlayerPage initialShorts={serialized} startIndex={startIndex} />
+      <ReelsPlayerPage
+        initialShorts={serialized}
+        startIndex={startIndex}
+        viewerId={session?.userId ?? "guest"}
+      />
     </AppShell>
   );
 }
