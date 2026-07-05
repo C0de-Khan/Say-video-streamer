@@ -535,7 +535,16 @@ const PAGE_SIZE = 10;
 export default function ReelsPlayerPage({ initialShorts, startIndex = 0, viewerId }: Props) {
   const [shorts, setShorts] = useState<ShortVideo[]>(initialShorts);
   const [current, setCurrent] = useState(startIndex);
-  const [preference, setPreference] = useState<PlayerPreference>(DEFAULT_PLAYER_PREFERENCE);
+  
+  // 1. BỎ DEFAULT_PLAYER_PREFERENCE. Khởi tạo trực tiếp bằng loadPlayerPreference ("short" scope)
+  // Việc truyền vào callback function () => giúp hàm chỉ chạy 1 lần lúc render ban đầu
+  const [preference, setPreference] = useState<PlayerPreference>(() => 
+    loadPlayerPreference(viewerId, "short")
+  );
+  
+  // 2. Khởi tạo preferenceRef để nắm giữ state mới nhất (Giống VideoJsPlayer)
+  const preferenceRef = useRef<PlayerPreference>(preference);
+
   const [likes, setLikes] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [exhausted, setExhausted] = useState(initialShorts.length === 0);
@@ -543,16 +552,32 @@ export default function ReelsPlayerPage({ initialShorts, startIndex = 0, viewerI
   const [showDesc, setShowDesc] = useState(false);
 
   const skipRef = useRef(initialShorts.length);
-  // Giữ tập hợp các slug đã được đếm view để không đếm lại khi quay lại video cũ
   const trackedSlugs = useRef<Set<string>>(new Set());
 
+  // 3. Cập nhật state + ref khi viewerId thay đổi
   useEffect(() => {
-    setPreference(loadPlayerPreference(viewerId, "short"));
+    const loadedPref = loadPlayerPreference(viewerId, "short");
+    setPreference(loadedPref);
+    preferenceRef.current = loadedPref;
   }, [viewerId]);
 
-  useEffect(() => {
-    savePlayerPreference(viewerId, preference, "short");
-  }, [viewerId, preference]);
+  // BỎ QUA HOÀN TOÀN `useEffect` auto save trước đây:
+  // useEffect(() => { savePlayerPreference(...) }, [viewerId, preference]);
+
+  // 4. Các Handler cập nhật đồng thời (Ref -> State -> LocalStorage)
+  const handleVolumeChange = useCallback((v: number) => {
+    const nextPref = updatePreferenceFromVolumeChange(preferenceRef.current, v);
+    preferenceRef.current = nextPref; // Cập nhật Ref ngay lập tức để không bị Stale State
+    setPreference(nextPref);          // Cập nhật State để re-render UI
+    savePlayerPreference(viewerId, nextPref, "short"); // Lưu độc lập vào scope "short"
+  }, [viewerId]);
+
+  const handleToggleMute = useCallback(() => {
+    const nextPref = toggleMutePreference(preferenceRef.current);
+    preferenceRef.current = nextPref;
+    setPreference(nextPref);
+    savePlayerPreference(viewerId, nextPref, "short");
+  }, [viewerId]);
 
   // ── View tracking — gọi POST /api/views khi video active thay đổi ──
   useEffect(() => {
@@ -712,16 +737,9 @@ export default function ReelsPlayerPage({ initialShorts, startIndex = 0, viewerI
                 volume={preference.volume}
                 muted={preference.muted}
                 lastVolume={preference.lastVolume}
-                onVolumeChange={(v) => {
-                  setPreference((currentPreference) =>
-                    updatePreferenceFromVolumeChange(currentPreference, v)
-                  );
-                }}
-                onToggleMute={() => {
-                  setPreference((currentPreference) =>
-                    toggleMutePreference(currentPreference)
-                  );
-                }}
+                // 5. Sử dụng 2 handler mới với Ref thay cho inline function
+                onVolumeChange={handleVolumeChange}
+                onToggleMute={handleToggleMute}
                 onDescription={() => setShowDesc((v) => !v)}
               />
             )}
