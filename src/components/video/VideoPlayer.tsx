@@ -38,6 +38,7 @@ export default function VideoPlayer({
         loop={loop}
         controls
         viewerId={viewerId}
+        preferenceScope={type}
         className="absolute inset-0 h-full w-full [&_.video-js]:h-full [&_.video-js]:w-full [&_.video-js]:bg-black [&_.video-js]:outline-none [&_.vjs-tech]:object-contain [&_.vjs-control-bar]:z-20 [&_.vjs-control-bar]:opacity-100"
       />
     </section>

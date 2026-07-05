@@ -4,6 +4,8 @@ export interface PlayerPreference {
   lastVolume: number;
 }
 
+export type PlayerPreferenceScope = "short" | "long";
+
 export const DEFAULT_PLAYER_PREFERENCE: PlayerPreference = {
   volume: 1,
   muted: false,
@@ -22,15 +24,31 @@ function clampVolume(value: unknown) {
   return Math.min(1, Math.max(0, numericValue));
 }
 
-function resolveStorageKey(userId?: string | null) {
-  return `${STORAGE_PREFIX}:${userId && userId.trim() ? userId.trim() : "guest"}`;
+function normalizeLegacyVolume(value: unknown) {
+  const numericValue = typeof value === "number" ? value : Number(value);
+
+  if (!Number.isFinite(numericValue)) {
+    return undefined;
+  }
+
+  if (numericValue > 1) {
+    return numericValue / 100;
+  }
+
+  return numericValue;
+}
+
+function resolveStorageKey(userId?: string | null, scope: PlayerPreferenceScope = "long") {
+  return `${STORAGE_PREFIX}:${scope}:${userId && userId.trim() ? userId.trim() : "guest"}`;
 }
 
 export function normalizePlayerPreference(
   preference?: Partial<PlayerPreference> | null
 ): PlayerPreference {
-  const volume = clampVolume(preference?.volume);
-  const lastVolume = clampVolume(preference?.lastVolume ?? (volume || 1));
+  const volume = clampVolume(normalizeLegacyVolume(preference?.volume));
+  const lastVolume = clampVolume(
+    normalizeLegacyVolume(preference?.lastVolume ?? (volume || 1))
+  );
   const muted = preference?.muted ?? volume === 0;
 
   return {
@@ -49,20 +67,25 @@ export function getAppliedPlayerVolume(preference: PlayerPreference) {
 }
 
 export function loadPlayerPreference(
-  userId?: string | null
+  userId?: string | null,
+  scope: PlayerPreferenceScope = "long"
 ): PlayerPreference {
   if (typeof window === "undefined") {
     return DEFAULT_PLAYER_PREFERENCE;
   }
 
   try {
-    const raw = window.localStorage.getItem(resolveStorageKey(userId));
+    const scopedKey = resolveStorageKey(userId, scope);
+    const legacyKey = resolveStorageKey(userId);
+    const raw = window.localStorage.getItem(scopedKey) ?? window.localStorage.getItem(legacyKey);
 
     if (!raw) {
       return DEFAULT_PLAYER_PREFERENCE;
     }
 
-    return normalizePlayerPreference(JSON.parse(raw) as Partial<PlayerPreference>);
+    const preference = normalizePlayerPreference(JSON.parse(raw) as Partial<PlayerPreference>);
+    window.localStorage.setItem(scopedKey, JSON.stringify(preference));
+    return preference;
   } catch {
     return DEFAULT_PLAYER_PREFERENCE;
   }
@@ -70,7 +93,8 @@ export function loadPlayerPreference(
 
 export function savePlayerPreference(
   userId: string | null | undefined,
-  preference: PlayerPreference
+  preference: PlayerPreference,
+  scope: PlayerPreferenceScope = "long"
 ) {
   if (typeof window === "undefined") {
     return;
@@ -78,7 +102,7 @@ export function savePlayerPreference(
 
   try {
     window.localStorage.setItem(
-      resolveStorageKey(userId),
+      resolveStorageKey(userId, scope),
       JSON.stringify(normalizePlayerPreference(preference))
     );
   } catch {

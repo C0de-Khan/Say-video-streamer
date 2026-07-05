@@ -10,6 +10,7 @@ import {
   loadPlayerPreference,
   savePlayerPreference,
   PlayerPreference,
+  type PlayerPreferenceScope,
   normalizePlayerPreference,
 } from "@/lib/playerPreferences";
 
@@ -24,6 +25,7 @@ interface VideoJsPlayerProps {
   controls?: boolean;
   muted?: boolean;
   viewerId?: string | null;
+  preferenceScope?: PlayerPreferenceScope;
   className?: string;
   onReady?: (player: any) => void;
 }
@@ -37,6 +39,7 @@ export default function VideoJsPlayer({
   controls = true,
   muted = false,
   viewerId,
+  preferenceScope = "long",
   className = "",
   onReady,
 }: VideoJsPlayerProps) {
@@ -44,7 +47,7 @@ export default function VideoJsPlayer({
   const playerRef = useRef<any>(null);
   const onReadyRef = useRef(onReady);
   const isShort = type === "short";
-  const storedPreference = loadPlayerPreference(viewerId);
+  const storedPreference = loadPlayerPreference(viewerId, preferenceScope);
   const preferenceRef = useRef<PlayerPreference>(
     normalizePlayerPreference({
       ...storedPreference,
@@ -53,7 +56,7 @@ export default function VideoJsPlayer({
   );
 
   useEffect(() => {
-    const preference = loadPlayerPreference(viewerId);
+    const preference = loadPlayerPreference(viewerId, preferenceScope);
     preferenceRef.current = normalizePlayerPreference({
       ...preference,
       muted: preference.muted || muted,
@@ -69,7 +72,7 @@ export default function VideoJsPlayer({
         currentPlayer.muted(preferenceRef.current.muted);
       }
     }
-  }, [viewerId, muted]);
+  }, [viewerId, muted, preferenceScope]);
 
   useEffect(() => {
     onReadyRef.current = onReady;
@@ -108,13 +111,15 @@ export default function VideoJsPlayer({
 
     if (!createdPlayer) return;
 
-    const appliedVolume = getAppliedPlayerVolume(initialPreference);
-    if (typeof createdPlayer.volume === "function") {
-      createdPlayer.volume(appliedVolume);
-    }
-    if (typeof createdPlayer.muted === "function") {
-      createdPlayer.muted(initialPreference.muted);
-    }
+    const applyPreference = () => {
+      const appliedVolume = getAppliedPlayerVolume(preferenceRef.current);
+      if (typeof createdPlayer.volume === "function") {
+        createdPlayer.volume(appliedVolume);
+      }
+      if (typeof createdPlayer.muted === "function") {
+        createdPlayer.muted(preferenceRef.current.muted);
+      }
+    };
 
     playerRef.current = createdPlayer;
 
@@ -134,17 +139,19 @@ export default function VideoJsPlayer({
       });
 
       preferenceRef.current = nextPreference;
-      savePlayerPreference(viewerId, nextPreference);
+      savePlayerPreference(viewerId, nextPreference, preferenceScope);
     };
 
     createdPlayer.on?.("volumechange", handleVolumeChange);
-    savePlayerPreference(viewerId, initialPreference);
+    savePlayerPreference(viewerId, initialPreference, preferenceScope);
 
     if (typeof createdPlayer.ready === "function") {
       createdPlayer.ready(() => {
+        applyPreference();
         onReadyRef.current?.(createdPlayer);
       });
     } else {
+      applyPreference();
       onReadyRef.current?.(createdPlayer);
     }
 
@@ -156,7 +163,7 @@ export default function VideoJsPlayer({
       }
       playerRef.current = null;
     };
-  }, [autoPlay, controls, loop, poster, src, isShort, viewerId]);
+  }, [autoPlay, controls, loop, poster, src, isShort, viewerId, preferenceScope]);
 
   useEffect(() => {
     const player = playerRef.current;

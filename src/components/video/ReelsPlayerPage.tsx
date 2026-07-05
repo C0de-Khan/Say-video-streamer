@@ -409,6 +409,7 @@ function VideoSlide({
         loop
         muted={muted}
         controls={false}
+        preferenceScope="short"
         className="absolute inset-0 h-full w-full [&_.video-js]:h-full [&_.video-js]:w-full [&_.vjs-tech]:object-cover"
         onReady={(videoJsPlayer) => {
           setPlayer(videoJsPlayer);
@@ -546,11 +547,11 @@ export default function ReelsPlayerPage({ initialShorts, startIndex = 0, viewerI
   const trackedSlugs = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    setPreference(loadPlayerPreference(viewerId));
+    setPreference(loadPlayerPreference(viewerId, "short"));
   }, [viewerId]);
 
   useEffect(() => {
-    savePlayerPreference(viewerId, preference);
+    savePlayerPreference(viewerId, preference, "short");
   }, [viewerId, preference]);
 
   // ── View tracking — gọi POST /api/views khi video active thay đổi ──
